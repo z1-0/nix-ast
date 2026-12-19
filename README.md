@@ -6,13 +6,17 @@
 
 Parse, inspect, transform, and evaluate Nix ASTs from Nix itself.
 
-```bash
-# CLI, no install needed
-nix run github:z1-0/nix-ast -- parse --expr '{ x = 1; }'
+```nix
+# Double every integer in config.nix and import the result
+ast = builtins.head (lib.parse pkgs [ ./config.nix ]);
 
-# From source
-git clone https://github.com/z1-0/nix-ast && cd nix-ast
-nix develop -c cabal test
+doubled = lib.traversal.transform (node:
+  if lib.syntax.isConstant node && lib.syntax.isInt node.contents
+  then lib.syntax.mkInt (node.contents.contents * 2)
+  else node
+) ast;
+
+config = import (builtins.head (lib.render pkgs [ doubled ]));
 ```
 
 `nix-ast` exposes the [hnix](https://github.com/haskell-nix/hnix) AST in Nix. Parsing, rendering, and evaluation go through a small Haskell CLI via IFD (Import From Derivation). Construction, pattern matching, conversion, and traversal are pure Nix.
